@@ -1,5 +1,3 @@
-# 大bitmap值频繁重复使用的优化
-
 ## 问题
 
 表中roaringbitmap类型的字段大小超过2K时会以toast形式存储，SQL中使用这些roaringbitmap字段时需要进行detoast。
