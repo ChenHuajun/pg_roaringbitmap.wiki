@@ -1,4 +1,4 @@
-pg_roaringbitmap v0.5.2 optimized performance of some functions through deferred serialization, that is, use new `roaring_buffer_t` instead of `roaring_bitmap_t`.
+pg_roaringbitmap v0.5.2 optimized performance of some functions through deferred deserialization, that is, use new `roaring_buffer_t` instead of `roaring_bitmap_t`.
 
 Refer to below for the effect of optimization
 
