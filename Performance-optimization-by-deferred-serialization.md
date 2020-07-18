@@ -5,13 +5,8 @@ Refer to below for the effect of optimization
 # benchmark script
 benchmark/benchmark.sql
 
-# result of v0.5.1
+# result of v0.5.1(PG12.3)
 
-```
-              now              | roaringbitmap | pg_version 
--------------------------------+---------------+------------
- 2020-07-13 01:06:45.444492+08 | 0.5           | 12.3
-(1 row)
 | No | test | time(ms) |
 | -- | ---- | -------- |
 | 1 | rb_and_1 | 186.808 |
@@ -59,15 +54,10 @@ benchmark/benchmark.sql
 | 43 | rb_or_cardinality_agg_1 | 27.907 |
 | 44 | rb_and_cardinality_agg_1 | 1.341 |
 | 45 | rb_xor_cardinality_agg_1 | 33.459 |
-```
 
-# result of v0.5.2
 
-```
-             now              | roaringbitmap | pg_version 
-------------------------------+---------------+------------
- 2020-07-13 00:59:47.32642+08 | 0.5           | 12.3
-(1 row)
+# result of v0.5.2(PG12.3)
+
 | No | test | time(ms) |
 | -- | ---- | -------- |
 | 1 | rb_and_1 | 158.392 |
@@ -115,4 +105,3 @@ benchmark/benchmark.sql
 | 43 | rb_or_cardinality_agg_1 | 33.042 |
 | 44 | rb_and_cardinality_agg_1 | 1.370 |
 | 45 | rb_xor_cardinality_agg_1 | 31.767 |
-```
