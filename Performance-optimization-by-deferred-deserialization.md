@@ -5,7 +5,7 @@ Refer to below for the effect of optimization
 # benchmark script
 benchmark/benchmark.sql
 
-# v0.5.1 vs v0.5.1(PG12.3)
+# v0.5.1 vs v0.5.2(PG12.3)
 
 | No   | test                     | v0.5.1(ms) | v0.5.2(ms) |
 | ---- | ------------------------ | ---------- | ---------- |
