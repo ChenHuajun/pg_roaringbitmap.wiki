@@ -74,9 +74,9 @@ String sql = "INSERT INTO testtb(id, bitmap) VALUES (?,?::bytea::roaringbitmap)"
 PreparedStatement stmt = conn.prepareStatement(sql);
 RoaringBitmap rb = RoaringBitmap.bitmapOf();
 for(int i = 0; i < 10000000; i ++)
-    rb.add((int)(1+Math.random()*100000000));
-rb.runOptimize(); // run存储格式优化
-byte[] array = new byte[rb.serializedSizeInBytes()];
+  rb.add((int)(1+Math.random()*100000000));
+  rb.runOptimize(); // run存储格式优化
+  byte[] array = new byte[rb.serializedSizeInBytes()];
   try {
       rb.serialize(new java.io.DataOutputStream(new java.io.OutputStream() {
       int c = 0;
