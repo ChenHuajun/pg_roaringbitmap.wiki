@@ -58,7 +58,7 @@ Time: 9153.537 ms (00:09.154)
 
 ## 原因
 
-通过perf分析，可以看出99%的时间都耗在detoast上
+通过perf分析，可以看出99%的时间都耗在对大基数roaringbitmap字段`member_ids`的detoast上，detoast了1w次。
 
 ```
 -   99.05%     0.00%  postgres  roaringbitmap.so  [.] rb_exsit
@@ -73,7 +73,7 @@ Time: 9153.537 ms (00:09.154)
 
 ## 优化方式1
 
-SQL中反复对同一个roaringbitmap值进行解序列化，可以在roaringbitmap函数内部将解序列化的结果缓存起来。
+SQL中反复对同一个大基数的roaringbitmap值进行解序列化，可以在roaringbitmap函数内部将解序列化的结果缓存起来。
 `pg_roaringbitmap`的`rb_cache2`分支中支持了这个功能。使用示例如下：
 
 ```
@@ -90,7 +90,7 @@ select a.grp1,rb_cardinality(rb_build_agg(id)), sum(value1) sum_value1,sum(value
 
 ## 优化方式2
 
-可以先detoast roaringbitmap数据再通过CTE物化。
+可以先detoast大基数roaringbitmap数据再通过CTE物化，将roaringbitmap字段值加载到内存里，避免重复detoast。
 
 ```
 WITH b as MATERIALIZED(
