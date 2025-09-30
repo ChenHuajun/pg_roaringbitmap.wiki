@@ -46,6 +46,8 @@ pgbench -n -T 100000 -f roaringbitmap_tmp.sql postgres 2>/dev/null
 top -c
 ```
 
+注：在PR [#52](https://github.com/ChenHuajun/pg_roaringbitmap/pull/52)修复前，测试集中由于反复建表，会导致会话上的内存持续增长。
+
 ## 2. 发布版本
 ### 2.1 更新版本号
 修改以下文件，更新版本号和修订历史，然后提交
