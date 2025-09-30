@@ -83,7 +83,8 @@ select a.grp1,rb_cardinality(rb_build_agg(id)), sum(value1) sum_value1,sum(value
 
 `rb_cache_contains`中需要传入缓存的key，下次以相同的key调用这个函数时，直接使用第一次缓存的值。
 
-这个SQL的执行时间是87毫秒
+这个SQL的执行时间是87毫秒。
+但是`rb_cache2`分支需要维护内部缓存，还需要要重新定制一套特殊接口，不是一个好的方案。
 
 
 ## 优化方式2
@@ -172,3 +173,7 @@ select a.grp1,rb_cardinality(rb_build_agg(id)), sum(value1) sum_value1,sum(value
 
 ## 小结
 - 通过CTE物化 + `::bytea::roaringbitmap`类型转换，可以有效避免大基数roaringbitmap值的重复detoast，提高SQL性能
+
+## 补充
+最近，看到一篇分享，里面使用了类似的优化方法，用CTE物化 + `bitmap字段 << 0`避免大基数roaringbitmap值的重复detoast。`<< 0` 比 `::bytea::roaringbitmap`更加简洁。
+- https://www.postgresql.eu/events/pgconfeu2023/sessions/session/4762/slides/408/roaring.pdf
