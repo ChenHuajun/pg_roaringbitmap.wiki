@@ -91,7 +91,7 @@ SELECT id,rb_select(bitmap,5) FROM tb_test_bitmaps
 
 ### 3.3 GIN索引扫描
 
-将bitmap转成数组类型，创建GINT索引
+将bitmap转成数组类型，创建GIN索引
 
 ```
 postgres=# CREATE INDEX tb_test_bitmaps_gin ON tb_test_bitmaps USING GIN (rb_to_array(bitmap) gin__int_ops);
@@ -127,7 +127,7 @@ SELECT id,rb_select(bitmap,5) FROM tb_test_bitmaps
 (18 rows)
 ```
 
-尝试增加`@>` 有操作数的基数，GIN索引耗时成直属级增长。
+尝试增加`@>` 右操作数的基数，GIN索引耗时成倍增长。
 
 基数500
 ```
