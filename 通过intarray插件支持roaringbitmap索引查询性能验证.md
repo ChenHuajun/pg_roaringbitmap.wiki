@@ -127,6 +127,91 @@ SELECT id,rb_select(bitmap,5) FROM tb_test_bitmaps
 (18 rows)
 ```
 
+尝试增加`@>` 有操作数的基数，GIN索引耗时成直属级增长。
+
+基数500
+```
+postgres=# explain(analyze,buffers)
+SELECT id,rb_select(bitmap,5) FROM tb_test_bitmaps
+ WHERE rb_to_array(bitmap) @> (SELECT rb_to_array(rb_select(bitmap,500)) FROM tb_test_bitmaps limit 1);
+                                                                   QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on tb_test_bitmaps  (cost=21.40..29.00 rows=5 width=36) (actual time=8.663..8.665 rows=1.00 loops=1)
+   Recheck Cond: (rb_to_array(bitmap) @> (InitPlan 1).col1)
+   Heap Blocks: exact=1
+   Buffers: shared hit=1540
+   InitPlan 1
+     ->  Limit  (cost=0.00..0.02 rows=1 width=32) (actual time=0.232..0.233 rows=1.00 loops=1)
+           Buffers: shared hit=20
+           ->  Seq Scan on tb_test_bitmaps tb_test_bitmaps_1  (cost=0.00..23.00 rows=1000 width=32) (actual time=0.231..0.231 rows=1.00 loops=1)
+                 Disabled: true
+                 Buffers: shared hit=20
+   ->  Bitmap Index Scan on tb_test_bitmaps_gin  (cost=0.00..21.38 rows=5 width=0) (actual time=8.517..8.517 rows=1.00 loops=1)
+         Index Cond: (rb_to_array(bitmap) @> (InitPlan 1).col1)
+         Index Searches: 1
+         Buffers: shared hit=1521
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.220 ms
+ Execution Time: 8.737 ms
+(18 rows)
+```
+
+基数5000
+```
+postgres=# explain(analyze,buffers)
+SELECT id,rb_select(bitmap,5) FROM tb_test_bitmaps
+ WHERE rb_to_array(bitmap) @> (SELECT rb_to_array(rb_select(bitmap,5000)) FROM tb_test_bitmaps limit 1);
+                                                                   QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on tb_test_bitmaps  (cost=21.40..29.00 rows=5 width=36) (actual time=192.724..192.727 rows=1.00 loops=1)
+   Recheck Cond: (rb_to_array(bitmap) @> (InitPlan 1).col1)
+   Heap Blocks: exact=1
+   Buffers: shared hit=15040
+   InitPlan 1
+     ->  Limit  (cost=0.00..0.02 rows=1 width=32) (actual time=0.244..0.246 rows=1.00 loops=1)
+           Buffers: shared hit=20
+           ->  Seq Scan on tb_test_bitmaps tb_test_bitmaps_1  (cost=0.00..23.00 rows=1000 width=32) (actual time=0.243..0.244 rows=1.00 loops=1)
+                 Disabled: true
+                 Buffers: shared hit=20
+   ->  Bitmap Index Scan on tb_test_bitmaps_gin  (cost=0.00..21.38 rows=5 width=0) (actual time=192.488..192.488 rows=1.00 loops=1)
+         Index Cond: (rb_to_array(bitmap) @> (InitPlan 1).col1)
+         Index Searches: 1
+         Buffers: shared hit=15021
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.190 ms
+ Execution Time: 193.720 ms
+(18 rows)
+```
+
+基数50000
+```
+postgres=# explain(analyze,buffers)
+SELECT id,rb_select(bitmap,5) FROM tb_test_bitmaps
+ WHERE rb_to_array(bitmap) @> (SELECT rb_to_array(rb_select(bitmap,50000)) FROM tb_test_bitmaps limit 1);
+                                                                   QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on tb_test_bitmaps  (cost=21.40..29.00 rows=5 width=36) (actual time=9210.318..9210.320 rows=1.00 loops=1)
+   Recheck Cond: (rb_to_array(bitmap) @> (InitPlan 1).col1)
+   Heap Blocks: exact=1
+   Buffers: shared hit=150040
+   InitPlan 1
+     ->  Limit  (cost=0.00..0.02 rows=1 width=32) (actual time=1.445..1.447 rows=1.00 loops=1)
+           Buffers: shared hit=20
+           ->  Seq Scan on tb_test_bitmaps tb_test_bitmaps_1  (cost=0.00..23.00 rows=1000 width=32) (actual time=1.444..1.445 rows=1.00 loops=1)
+                 Disabled: true
+                 Buffers: shared hit=20
+   ->  Bitmap Index Scan on tb_test_bitmaps_gin  (cost=0.00..21.38 rows=5 width=0) (actual time=9210.150..9210.150 rows=1.00 loops=1)
+         Index Cond: (rb_to_array(bitmap) @> (InitPlan 1).col1)
+         Index Searches: 1
+         Buffers: shared hit=150021
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.241 ms
+ Execution Time: 9223.045 ms
+(18 rows)
+```
 
 ## 4. 表和索引大小
 
@@ -160,6 +245,10 @@ postgres=# \di+
 | **GIN索引** | 0.244 ms | 3分24秒 | 160 MB | 55 buffers | 匹配少量数据的高频包含查询场景 | **优点**: 查询性能极佳、索引相对紧凑<br>**缺点**: 索引创建时间较长 |
 
 
-对于匹配少量数据的 `roaringbitmap` 的包含或其他支持索引的查询（intarray支持`&&`、`@>`和`@@`操作符的索引查询），**GIN索引**是明显的最佳选择。
-虽然创建索引需要较长时间，但一次创建后可长期获得数千倍的查询性能提升。
+对于匹配少量数据且代入搜索条件的基数的 `roaringbitmap` 的包含或其他支持索引的查询（intarray支持`&&`、`@>`和`@@`操作符的索引查询），**GIN索引**是明显的最佳选择。
+对应符合以下条件的 `roaringbitmap`查询，**GIN索引**存在明显的性能优势。
+1. 对 `roaringbitmap`类型字段使用包含或其他支持索引的查询（intarray支持`&&`、`@>`和`@@`操作符的索引查询）
+2. 匹配查询条件的结果集占比比较少
+3. 包含的右操作符的 `roaringbitmap`数据的基数比较小
+虽然创建索引需要较长时间，但一次创建后可长期获得数千倍的查询性能提升。另外，需要注意GIN索引查询的cost估算偏差较大，需要人为通过修改参数等方式干预执行计划。
 当前可以通过转换类型为int数组使用GIN索引，后续计划在roaringbitmap上实现GIN索引。
