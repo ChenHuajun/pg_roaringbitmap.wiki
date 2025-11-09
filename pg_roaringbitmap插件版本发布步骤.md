@@ -25,9 +25,10 @@ make installcheck
 ```
 cd benchmark
 bash benchmark.sh postgres
+bash benchmark_rb64.sh postgres
 ```
 
-### 1.3 内存泄漏检查
+### 1.3 内存泄漏检查(roaringbitmap)
 
 去除回归测试集中的异常测试，生成临时测试SQL脚本。
 ```
@@ -47,6 +48,25 @@ top -c
 ```
 
 注：在PR [#52](https://github.com/ChenHuajun/pg_roaringbitmap/pull/52)修复前，测试集中由于反复建表，会导致会话上的内存持续增长。
+
+### 1.4 内存泄漏检查(roaringbitmap64)
+
+去除回归测试集中的异常测试，生成临时测试SQL脚本。
+```
+cd sql
+cp roaringbitmap64.sql roaringbitmap64_tmp.sql
+psql postgres -f roaringbitmap64.sql 2>&1|grep 'psql:roaringbitmap64.sql:'|grep 'ERROR'|cut -d: -f3 | sed "$(printf '%ds/^/--/;' $(cat))" -i roaringbitmap64_tmp.sql
+```
+
+基于临时测试SQL脚本，通过pgbench长时间重复运行
+```
+pgbench -n -T 100000 -f roaringbitmap64_tmp.sql postgres 2>/dev/null
+```
+
+再开一个窗口，运行top观察postgres进程内存（RES输出字段），检查长时间运行内存使用量是否有持续增长
+```
+top -c
+```
 
 ## 2. 发布版本
 ### 2.1 更新版本号
