@@ -34,12 +34,14 @@ bash benchmark_rb64.sh postgres
 ```
 cd sql
 cp roaringbitmap.sql roaringbitmap_tmp.sql
-psql postgres -f roaringbitmap.sql 2>&1|grep 'psql:roaringbitmap.sql:'|grep 'ERROR'|cut -d: -f3 | sed "$(printf '%ds/^/--/;' $(cat))" -i roaringbitmap_tmp.sql
+psql postgres -c 'create database memcheck_db32'
+psql memcheck_db32 -f roaringbitmap.sql 2>&1|grep 'psql:roaringbitmap.sql:'|grep 'ERROR'|cut -d: -f3 | sed "$(printf '%ds/^/--/;' $(cat))" -i roaringbitmap_tmp.sql
+psql postgres -c 'drop database memcheck_db32'
 ```
 
 基于临时测试SQL脚本，通过pgbench长时间重复运行
 ```
-pgbench -n -T 100000 -f roaringbitmap_tmp.sql postgres 2>/dev/null
+pgbench -n -T 100000 -f roaringbitmap_tmp.sql memcheck_db32
 ```
 
 再开一个窗口，运行top观察postgres进程内存（RES输出字段），检查长时间运行内存使用量是否有持续增长
@@ -55,12 +57,14 @@ top -c
 ```
 cd sql
 cp roaringbitmap64.sql roaringbitmap64_tmp.sql
-psql postgres -f roaringbitmap64.sql 2>&1|grep 'psql:roaringbitmap64.sql:'|grep 'ERROR'|cut -d: -f3 | sed "$(printf '%ds/^/--/;' $(cat))" -i roaringbitmap64_tmp.sql
+psql postgres -c 'create database memcheck_db64'
+psql memcheck_db64 -f roaringbitmap64.sql 2>&1|grep 'psql:roaringbitmap64.sql:'|grep 'ERROR'|cut -d: -f3 | sed "$(printf '%ds/^/--/;' $(cat))" -i roaringbitmap64_tmp.sql
+psql postgres -c 'drop database memcheck_db64'
 ```
 
 基于临时测试SQL脚本，通过pgbench长时间重复运行
 ```
-pgbench -n -T 100000 -f roaringbitmap64_tmp.sql postgres 2>/dev/null
+pgbench -n -T 100000 -f roaringbitmap64_tmp.sql memcheck_db64
 ```
 
 再开一个窗口，运行top观察postgres进程内存（RES输出字段），检查长时间运行内存使用量是否有持续增长
